@@ -578,6 +578,10 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
   );
   const [diagnosticData, setDiagnosticData] = useState<Record<number, any>>({});
 
+  // Estados para notas fiscais do contrato selecionado
+  const [notasFiscais, setNotasFiscais] = useState<any[]>([]);
+  const [isLoadingNotas, setIsLoadingNotas] = useState(false);
+
   const [loginView, setLoginView] = useState<"login" | "forgot">("login");
   const [rememberMe, setRememberMe] = useState(false);
   const [emailInput, setEmailInput] = useState("");
@@ -873,6 +877,26 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
       }
     }
   }, [activeTab, selectedContractId, dashboardData]);
+
+  // Efeito para buscar notas fiscais quando a aba "notes" é selecionada
+  useEffect(() => {
+    if (activeTab === "notes" && selectedContractId) {
+      const fetchNotas = async () => {
+        setIsLoadingNotas(true);
+        try {
+          const data = await apiService.getFinanceiroContrato(selectedContractId);
+          if (data && data.notas_fiscais) {
+            setNotasFiscais(data.notas_fiscais);
+          }
+        } catch (error) {
+          console.error("Erro ao buscar notas fiscais:", error);
+        } finally {
+          setIsLoadingNotas(false);
+        }
+      };
+      fetchNotas();
+    }
+  }, [activeTab, selectedContractId]);
 
   const abrirModalPixInterface = (codigo: string, image?: string) => {
     if (!codigo) {
@@ -2203,8 +2227,13 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
                   </div>
 
                   <div className="space-y-4">
-                    {(dashboardData?.notas || []).length > 0 ? (
-                      [...(dashboardData?.notas || [])]
+                    {isLoadingNotas ? (
+                      <div className="text-center py-12">
+                        <Loader2 size={32} className="text-fiber-orange animate-spin mx-auto mb-4" />
+                        <p className="text-gray-400">Carregando notas fiscais...</p>
+                      </div>
+                    ) : (notasFiscais.length > 0 ? (
+                      [...notasFiscais]
                         .sort((a, b) => (b.data_emissao || "").localeCompare(a.data_emissao || ""))
                         .map((nota) => (
                           <div
@@ -2260,7 +2289,7 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
                         <p className="text-gray-500 font-bold text-lg">Nenhuma nota fiscal</p>
                         <p className="text-gray-600 text-sm mt-1">Você ainda não possui notas fiscais registradas no sistema.</p>
                       </div>
-                    )}
+                    ))}
                   </div>
                 </div>
               )}

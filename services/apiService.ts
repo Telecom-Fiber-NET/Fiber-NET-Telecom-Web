@@ -264,13 +264,24 @@ class ApiService {
     const url = `/logins/${loginId}/${action}`;
     return this.request<any>(url, { method: "POST" });
   }
-async getContratoPdf(id: number): Promise<{base64_document: string}>{
-  const url = `/contratos/${id}/pdf`;
-  return this.request<{base64_document: string}>(url, {
-    method: "POST",
-    body: JSON.stringify({id}),
-  });
-}
+
+  async getContratoPdf(id: number): Promise<{base64_document: string}>{
+    const url = `/contratos/${id}/pdf`;
+    return this.request<{base64_document: string}>(url, {
+      method: "POST",
+      body: JSON.stringify({id}),
+    });
+  }
+
+  /**
+   * Busca dados financeiros (boletos e notas fiscais) de um contrato específico
+   */
+  async getFinanceiroContrato(idContrato: number | string): Promise<{boletos: Fatura[], notas_fiscais: NotaFiscal[]}> {
+    const url = `/contratos/${idContrato}/financeiro`;
+    return this.request<{boletos: Fatura[], notas_fiscais: NotaFiscal[]}>(url, {
+      method: "GET",
+    });
+  }
 
   async createTicket(payload: {
     id_cliente: string;
