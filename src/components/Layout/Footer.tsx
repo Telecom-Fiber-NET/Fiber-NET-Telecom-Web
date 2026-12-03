@@ -238,7 +238,7 @@ const Footer: React.FC<FooterProps> = ({
               className="hover:opacity-80 transition-opacity ml-2"
             >
               <img
-                src="https://images.unsplash.com/vector-1763657979649-8d8d789164df?q=80&w=880&auto=format&fit=crop&fm=webp"
+                src="/img/kadudev-logo.png"
                 alt="KaduDev Logo"
                 className="h-8 w-auto opacity-50 filter grayscale"
               />
