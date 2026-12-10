@@ -251,6 +251,14 @@ class ApiService {
   }
 
   /**
+   * Lista termos pendentes de um contrato
+   */
+  async listarTermos(idContrato: number): Promise<any[]> {
+    const url = `/contratos/${idContrato}/termos`;
+    return this.request<any[]>(url, { method: "GET" });
+  }
+
+  /**
    * Assinatura Digital (Rota Corrigida)
    */
   async assinarContrato(idTermo: number): Promise<any> {
@@ -262,6 +270,11 @@ class ApiService {
 
   async performLoginAction(loginId: number, action: string): Promise<any> {
     const url = `/logins/${loginId}/${action}`;
+    return this.request<any>(url, { method: "POST" });
+  }
+
+  async reiniciarOnt(loginId: number): Promise<any> {
+    const url = `/logins/${loginId}/reiniciar-ont`;
     return this.request<any>(url, { method: "POST" });
   }
 
@@ -326,6 +339,12 @@ class ApiService {
     return this.request<{ text: string }>("/chat", {
       method: "POST",
       body: JSON.stringify({ message }),
+    });
+  }
+
+  async getWhatsAppStatus(): Promise<{ success: boolean; status: any }> {
+    return this.request<{ success: boolean; status: any }>("/whatsapp/status", {
+      method: "GET",
     });
   }
 

@@ -3,6 +3,7 @@ import { X, Check, Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Checkbox } from '../ui/checkbox';
+import { apiService } from '../../services/apiService';
 
 interface AssinarContratoModalProps {
   contratoId: number;
@@ -35,13 +36,7 @@ export const AssinarContratoModal: React.FC<AssinarContratoModalProps> = ({
         setLoading(true);
         setError(null);
         try {
-          // TODO: Chamar API do Backend para listar termos pendentes
-          // Ex: const termos = await ixcService.listarTermosPendentes(contratoId);
-          const termos: TermoPendente[] = [
-            { id: 1, descricao: 'Este é o termo de contrato de número 1. Lorem ipsum dolor sit amet, consectetur adipiscing elit...' },
-            { id: 2, descricao: 'Este é o termo de contrato de número 2. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua...' },
-          ]; // Mock data
-
+          const termos = await apiService.listarTermos(contratoId);
           setTermosPendentes(termos);
           if (termos.length > 0) {
             setTermoSelecionado(termos[0]); // Seleciona o primeiro termo por padrão
@@ -63,12 +58,7 @@ export const AssinarContratoModal: React.FC<AssinarContratoModalProps> = ({
     setLoading(true);
     setError(null);
     try {
-      // TODO: Chamar API do Backend para assinar termo e ativar contrato
-      // const ipCliente = '127.0.0.1'; // Obter IP real do cliente
-      // await ixcService.assinarTermo(termoSelecionado.id, ipCliente);
-      // await contratosResource.ativar(contratoId); // Ativa o contrato após assinar
-
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simula delay da API
+      await apiService.assinarContrato(termoSelecionado.id);
       onSuccess();
       onClose();
     } catch (err) {

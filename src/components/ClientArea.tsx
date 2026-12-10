@@ -53,6 +53,7 @@ import {
 import AIInsights from "./AIInsights";
 import Button from "./Button";
 import NewTicketModal from "./Modals/NewTicketModal";
+import AssinarContratoModal from "./Modals/AssinarContratoModal";
 
 const DASH_CACHE_KEY = "fiber_dashboard_cache_v5_forced";
 
@@ -576,11 +577,14 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
   const [selectedContractId, setSelectedContractId] = useState<number | null>(
     null,
   );
+  const [isSignModalOpen, setIsSignModalOpen] = useState(false);
+  const [selectedTermoId, setSelectedTermoId] = useState<number | null>(null);
   const [diagnosticData, setDiagnosticData] = useState<Record<number, any>>({});
 
   // Estados para notas fiscais do contrato selecionado
   const [notasFiscais, setNotasFiscais] = useState<any[]>([]);
   const [isLoadingNotas, setIsLoadingNotas] = useState(false);
+  const [notasError, setNotasError] = useState<string | null>(null);
 
   const [loginView, setLoginView] = useState<"login" | "forgot">("login");
   const [rememberMe, setRememberMe] = useState(false);
@@ -647,25 +651,24 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
   };
 
   const handleUnlockContract = async (idContrato: number) => {
-    if (
-      !window.confirm(
-        "Deseja solicitar o Desbloqueio em Confiança? Sua conexão será restabelecida temporariamente enquanto aguardamos a compensação do seu pagamento.",
-      )
-    )
-      return;
+    if (!window.confirm("Deseja solicitar o Desbloqueio em Confiança? Sua conexão será restabelecida temporariamente enquanto aguardamos a compensação do seu pagamento.")) return;
 
     setUnlockingId(idContrato);
     try {
       const response = await apiService.unlockContract(idContrato);
-      alert(
-        response.message ||
-        "Desbloqueio processado com sucesso! Por favor, aguarde alguns instantes e, se necessário, reinicie seu equipamento.",
-      );
+      setActionStatus((prev) => ({
+        ...prev,
+        [idContrato]: { status: "success" as const, message: response.message || "Desbloqueio processado com sucesso! Por favor, aguarde alguns instantes e, se necessário, reinicie seu equipamento." },
+      }));
       fetchDashboardData();
     } catch (error: any) {
-      alert(error.message || "Não conseguimos processar sua solicitação de desbloqueio agora. Por favor, tente novamente em alguns instantes.");
+      setActionStatus((prev) => ({
+        ...prev,
+        [idContrato]: { status: "error" as const, message: error.message || "Não conseguimos processar sua solicitação de desbloqueio agora. Por favor, tente novamente em alguns instantes." },
+      }));
     } finally {
       setUnlockingId(null);
+      setTimeout(() => setActionStatus((prev) => ({ ...prev, [idContrato]: { status: "idle" as const } })), 4000);
     }
   };
 
@@ -737,19 +740,8 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
   };
 
   const handleSignContract = async (idTermo: number) => {
-    if (!window.confirm("Você confirma a assinatura digital deste documento? Esta ação tem validade jurídica e formaliza seu aceite aos termos contratados."))
-      return;
-
-    setIsSigning(true);
-    try {
-      await apiService.assinarContrato(idTermo);
-      alert("Seu documento foi assinado digitalmente com sucesso!");
-      fetchDashboardData();
-    } catch (err: any) {
-      alert(err.message || "Não foi possível concluir sua assinatura digital agora. Por favor, tente novamente.");
-    } finally {
-      setIsSigning(false);
-    }
+    setSelectedTermoId(idTermo);
+    setIsSignModalOpen(true);
   };
 
   const handlePasswordChange = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -881,15 +873,20 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
   // Efeito para buscar notas fiscais quando a aba "notes" é selecionada
   useEffect(() => {
     if (activeTab === "notes" && selectedContractId) {
+      setNotasFiscais([]);
       const fetchNotas = async () => {
         setIsLoadingNotas(true);
+        setNotasError(null);
         try {
           const data = await apiService.getFinanceiroContrato(selectedContractId);
           if (data && data.notas_fiscais) {
             setNotasFiscais(data.notas_fiscais);
+          } else {
+            setNotasFiscais([]);
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error("Erro ao buscar notas fiscais:", error);
+          setNotasError(error.message || "Não foi possível carregar as notas fiscais.");
         } finally {
           setIsLoadingNotas(false);
         }
@@ -2175,6 +2172,30 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
                               Reiniciar Conexão
                             </Button>
                             <Button
+                              onClick={async () => {
+                                const id = Number(login.id);
+                                setActionStatus((prev) => ({ ...prev, [login.id]: { status: "loading" as const } }));
+                                try {
+                                  const data = await apiService.reiniciarOnt(id);
+                                  setActionStatus((prev) => ({ ...prev, [login.id]: { status: "success" as const, message: data.message || "ONT reiniciada com sucesso." } }));
+                                } catch (error: any) {
+                                  setActionStatus((prev) => ({ ...prev, [login.id]: { status: "error" as const, message: error.message || "Erro ao reiniciar ONT." } }));
+                                } finally {
+                                  setTimeout(() => setActionStatus((prev) => ({ ...prev, [login.id]: { status: "idle" as const } })), 3000);
+                                }
+                              }}
+                              variant="secondary"
+                              className="!text-xs !py-2.5 !px-5 gap-2 !rounded-xl"
+                              disabled={actionStatus[login.id]?.status === "loading"}
+                            >
+                              {actionStatus[login.id]?.status === "loading" ? (
+                                <Loader2 size={14} className="animate-spin" />
+                              ) : (
+                                <RefreshCw size={14} />
+                              )}{" "}
+                              Reiniciar ONT
+                            </Button>
+                            <Button
                               onClick={() =>
                                 handleAdvancedDiagnostic(
                                   login.contrato_id,
@@ -2231,6 +2252,24 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
                       <div className="text-center py-12">
                         <Loader2 size={32} className="text-fiber-orange animate-spin mx-auto mb-4" />
                         <p className="text-gray-400">Carregando notas fiscais...</p>
+                      </div>
+                    ) : notasError ? (
+                      <div className="text-center py-12">
+                        <p className="text-red-500 font-bold">{notasError}</p>
+                        <Button onClick={() => {
+                          setIsLoadingNotas(true);
+                          const fetchNotas = async () => {
+                            try {
+                              const data = await apiService.getFinanceiroContrato(selectedContractId);
+                              if (data && data.notas_fiscais) setNotasFiscais(data.notas_fiscais);
+                            } catch (e: any) {
+                              setNotasError(e.message || "Erro ao recarregar.");
+                            } finally {
+                              setIsLoadingNotas(false);
+                            }
+                          };
+                          fetchNotas();
+                        }} className="mt-4">Tentar novamente</Button>
                       </div>
                     ) : (notasFiscais.length > 0 ? (
                       [...notasFiscais]
@@ -2446,6 +2485,22 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
         }}
         clientId={dashboardData?.clientes[0]?.id || 0}
       />
+
+      {isSignModalOpen && selectedTermoId && (
+        <AssinarContratoModal
+          contratoId={selectedTermoId}
+          isOpen={isSignModalOpen}
+          onClose={() => {
+            setIsSignModalOpen(false);
+            setSelectedTermoId(null);
+          }}
+          onSuccess={() => {
+            fetchDashboardData();
+            setIsSignModalOpen(false);
+            setSelectedTermoId(null);
+          }}
+        />
+      )}
 
       {isPixModalOpen && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center px-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
