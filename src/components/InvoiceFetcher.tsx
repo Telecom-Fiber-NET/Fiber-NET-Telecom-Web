@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { apiService } from "../../services/apiService";
 import { Fatura as Invoice } from "../../types/api";
 import Button from "./Button";
+import { handlePdfBase64, openPdfTab } from "../../utils/pdfHelpers";
 
 const InvoiceFetcher: React.FC = () => {
   const [cpf, setCpf] = useState("");
@@ -50,28 +51,27 @@ const InvoiceFetcher: React.FC = () => {
 
   // Fix: Adicionado para lidar com a visualização do PDF quando o botão é clicado
   const handleViewPdf = async (id: number | string) => {
+    // Abrir a aba diretamente no evento de clique evita o bloqueio do Safari.
+    const pdfWindow = openPdfTab();
+
     setLoadingPdfId(id);
     try {
       const response = await apiService.getSegundaVia(id);
-      // @ts-ignore
-      if (response.url) {
-        // @ts-ignore
-        window.open(response.url, "_blank");
-      } else if (response.base64_document) {
-        const b64 = response.base64_document;
-        if (b64) {
-          const byteCharacters = atob(b64);
-          const byteNumbers = new Array(byteCharacters.length);
-          for (let i = 0; i < byteCharacters.length; i++) {
-            byteNumbers[i] = byteCharacters.charCodeAt(i);
-          }
-          const byteArray = new Uint8Array(byteNumbers);
-          const blob = new Blob([byteArray], { type: "application/pdf" });
-          const fileURL = URL.createObjectURL(blob);
-          window.open(fileURL, "_blank");
+
+      if (response?.url) {
+        if (pdfWindow) {
+          pdfWindow.location.href = response.url;
+        } else {
+          window.location.href = response.url;
         }
+      } else if (response?.base64_document) {
+        handlePdfBase64(response.base64_document, `Fatura-${id}.pdf`, "view", pdfWindow);
+      } else {
+        pdfWindow?.close();
+        alert("PDF não disponível no momento. Tente novamente.");
       }
     } catch (err) {
+      pdfWindow?.close();
       console.error("Erro ao visualizar PDF:", err);
       alert("Não foi possível carregar o PDF.");
     } finally {
