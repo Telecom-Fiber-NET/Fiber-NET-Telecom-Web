@@ -35,7 +35,7 @@ export const handlePdfBase64 = (
     throw new Error("O servidor não retornou o conteúdo do PDF.");
   }
 
-  const cleanBase64 = base64Data.replace(/^data:application\\/pdf;base64,/, "").replace(/\\s/g, "");
+  const cleanBase64 = base64Data.replace(/^data:application\/pdf;base64,/, "").replace(/\s/g, "");
   const binary = atob(cleanBase64);
   const bytes = new Uint8Array(binary.length);
 
