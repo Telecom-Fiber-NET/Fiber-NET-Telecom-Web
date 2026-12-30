@@ -5,9 +5,9 @@ interface FiberNetLogoProps {
 }
 
 const FiberNetLogo: React.FC<FiberNetLogoProps> = ({ className = "" }) => {
-  // Logotipo institucional oficial da Fiber.NET.
+  // Logotipo oficial da Fiber.NET fornecido pelo usuário.
   const imageUrl =
-    "https://res.cloudinary.com/dbblxiya7/image/upload/v1763728839/3_wmk7t6.svg";
+    "https://res.cloudinary.com/dbblxiya7/image/upload/v1763728271/Design_sem_nome_pcysok.svg";
 
   return (
     <img
