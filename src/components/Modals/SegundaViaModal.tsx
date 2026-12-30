@@ -41,6 +41,7 @@ interface BoletoView {
   status: string;
   diasVencimento: number;
   clienteNome?: string;
+  contrato_id?: number | string;
 }
 
 const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
@@ -56,6 +57,9 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
   const [boletos, setBoletos] = useState<BoletoView[]>([]);
   const [error, setError] = useState("");
   const [resumo, setResumo] = useState<any>(null);
+  const [trustUnlockEligible, setTrustUnlockEligible] = useState(false);
+  const [trustUnlockLoading, setTrustUnlockLoading] = useState(false);
+  const [trustUnlockMessage, setTrustUnlockMessage] = useState("");
 
   // Estados do Modal de Pix
   const [pixModalOpen, setPixModalOpen] = useState(false);
@@ -125,6 +129,8 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
         setBoletos([]);
         setError("");
         setResumo(null);
+        setTrustUnlockEligible(false);
+        setTrustUnlockMessage("");
       }
       setLoading(false);
       setPixModalOpen(false);
@@ -226,6 +232,22 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
 
         setBoletos(boletosFiltrados);
         setResumo(novoResumo);
+        const contractIds = Array.from(new Set(boletosFiltrados.map((item: any) => String(item.contrato_id || "")).filter(Boolean)));
+        if (contractIds.length === 1) {
+          try {
+            const eligibilityResponse = await fetch(`${API_BASE_URL}/contratos/${contractIds[0]}/desbloqueio-confianca/elegibilidade`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ cpfCnpj: numerosSomenente }),
+            });
+            const eligibility = await eligibilityResponse.json();
+            setTrustUnlockEligible(eligibilityResponse.ok && eligibility.podeDesbloquearConfianca === true);
+          } catch {
+            setTrustUnlockEligible(false);
+          }
+        } else {
+          setTrustUnlockEligible(false);
+        }
       } else {
         setError("Nenhuma fatura em aberto encontrada para este CPF/CNPJ.");
       }
@@ -234,6 +256,27 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
       setError(err.message || "Erro ao buscar boletos. Tente novamente.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const solicitarDesbloqueioConfianca = async () => {
+    const contractIds = Array.from(new Set(boletos.map((item) => String(item.contrato_id || "")).filter(Boolean)));
+    if (contractIds.length !== 1) return;
+    setTrustUnlockLoading(true);
+    setTrustUnlockMessage("");
+    try {
+      const response = await fetch(`${API_BASE_URL}/contratos/${contractIds[0]}/desbloqueio-confianca`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cpfCnpj: cpfCnpj.replace(/\D/g, "") }),
+      });
+      const data = await response.json();
+      setTrustUnlockMessage(data.message || "Não foi possível processar sua solicitação.");
+      if (response.ok && data.success) setTrustUnlockEligible(false);
+    } catch {
+      setTrustUnlockMessage("Não foi possível liberar seu acesso agora. Tente novamente em alguns instantes ou fale com nosso atendimento.");
+    } finally {
+      setTrustUnlockLoading(false);
     }
   };
 
@@ -437,6 +480,19 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
                     <div className="text-xs text-gray-400 mt-1">A Vencer</div>
                   </div>
                 </div>
+              </div>
+            )}
+
+            {/* Liberação de confiança: exibida somente após confirmação do backend */}
+            {trustUnlockEligible && (
+              <div className="mb-6 rounded-xl border border-fiber-green/30 bg-fiber-green/10 p-5">
+                <h3 className="mb-2 font-bold text-white">Acesso bloqueado por pendência financeira?</h3>
+                <p className="mb-4 text-sm text-gray-300">Você pode solicitar uma liberação de confiança, limitada a uma vez por mês.</p>
+                <Button type="button" variant="primary" disabled={trustUnlockLoading} onClick={solicitarDesbloqueioConfianca} className="gap-2">
+                  {trustUnlockLoading ? <Loader2 size={18} className="animate-spin" /> : <CheckCircle size={18} />}
+                  {trustUnlockLoading ? "Solicitando..." : "Liberar acesso por confiança"}
+                </Button>
+                {trustUnlockMessage && <p className="mt-3 text-sm text-gray-200">{trustUnlockMessage}</p>}
               </div>
             )}
 
