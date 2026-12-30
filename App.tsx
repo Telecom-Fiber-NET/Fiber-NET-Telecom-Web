@@ -91,6 +91,11 @@ const App: React.FC = () => {
 
   const toggleSupportModal = () => setIsSupportModalOpen(!isSupportModalOpen);
 
+  const openSegundaViaModal = () => {
+    setIsSupportModalOpen(false);
+    setIsSegundaViaModalOpen(true);
+  };
+
   const handleNavigate = (page: string) => {
     setCurrentPage(page);
     setIsSupportModalOpen(false);
@@ -103,7 +108,7 @@ const App: React.FC = () => {
           onNavigate={handleNavigate}
           currentPage={currentPage}
           onOpenSupport={() => setIsSupportModalOpen(true)}
-          onOpenSegundaVia={() => setIsSegundaViaModalOpen(true)}
+          onOpenSegundaVia={openSegundaViaModal}
         />
       )}
 
@@ -299,7 +304,7 @@ const App: React.FC = () => {
           {currentPage === "help" && (
             <HelpCenter
               onNavigate={handleNavigate}
-              onOpenSegundaVia={() => setIsSegundaViaModalOpen(true)}
+              onOpenSegundaVia={openSegundaViaModal}
             />
           )}
           {currentPage === "client-guide" && <ClientGuide />}
@@ -326,7 +331,7 @@ const App: React.FC = () => {
           onNavigate={handleNavigate}
           currentPage={currentPage}
           onOpenSupport={() => setIsSupportModalOpen(true)}
-          onOpenSegundaVia={() => setIsSegundaViaModalOpen(true)}
+          onOpenSegundaVia={openSegundaViaModal}
         />
       )}
 
@@ -334,7 +339,7 @@ const App: React.FC = () => {
         isOpen={isSupportModalOpen}
         onClose={() => setIsSupportModalOpen(false)}
         onNavigate={handleNavigate}
-        onOpenSegundaVia={() => setIsSegundaViaModalOpen(true)}
+        onOpenSegundaVia={openSegundaViaModal}
       />
 
       <SegundaViaModal
