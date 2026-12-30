@@ -206,10 +206,10 @@ class ApiService {
   // 🔥 CORREÇÃO PRINCIPAL: Adicionado 'getSegundaVia' que faltava
   async getSegundaVia(
     id: number | string,
-  ): Promise<{ base64_document: string }> {
-    // Aponta para a rota correta do seu backend
+  ): Promise<{ base64_document?: string; url?: string }> {
+    // A API pode retornar o PDF em Base64 ou uma URL pronta.
     const url = `/faturas/${id}/segunda-via`;
-    return this.request<{ base64_document: string }>(url, {
+    return this.request<{ base64_document?: string; url?: string }>(url, {
       method: "GET",
     });
   }
