@@ -957,13 +957,16 @@ const ClientArea: React.FC<ClientAreaProps> = ({ onNavigate }) => {
   };
 
   const handleDownloadContrato = async (id: number) => {
+    // Pré-abre a aba no clique para manter compatibilidade com Safari/iOS.
+    const pdfWindow = openPdfTab();
     setDownloadingContractId(id);
     try {
       const data = await apiService.getContratoPdf(id);
-      handlePdfBase64(data.base64_document, `contrato-fiber-${id}.pdf`, 'view');
+      handlePdfBase64(data.base64_document, `contrato-fiber-${id}.pdf`, "view", pdfWindow);
     } catch (error) {
+      pdfWindow?.close();
       console.error("Erro ao baixar contrato:", error);
-      alert("Não foi possível realizar o download do contrato agora. Por favor, tente novamente em alguns minutos.");
+      alert("Não foi possível abrir o contrato agora. Tente novamente em alguns minutos.");
     } finally {
       setDownloadingContractId(null);
     }
