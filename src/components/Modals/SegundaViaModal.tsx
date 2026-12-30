@@ -268,7 +268,7 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
       const response = await fetch(`${API_BASE_URL}/contratos/${contractIds[0]}/desbloqueio-confianca`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cpfCnpj: cpfCnpj.replace(/\\D/g, "") }),
+        body: JSON.stringify({ cpfCnpj: cpfCnpj.replace(/\D/g, "") }),
       });
       const data = await response.json();
       setTrustUnlockMessage(data.message || "Não foi possível processar sua solicitação.");
