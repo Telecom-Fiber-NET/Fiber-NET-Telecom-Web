@@ -18,6 +18,7 @@ import { apiService } from "../../../services/apiService";
 import { Fatura as DashboardFatura } from "../../../types/api";
 import Button from "../Button";
 import { getStatusColor } from "../../../utils/helpers";
+import { handlePdfBase64, isIOSDevice, openPdfTab } from "../../../utils/pdfHelpers";
 
 interface SegundaViaModalProps {
   isOpen: boolean;
