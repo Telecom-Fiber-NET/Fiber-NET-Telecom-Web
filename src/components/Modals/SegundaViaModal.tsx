@@ -244,22 +244,30 @@ const SegundaViaModal: React.FC<SegundaViaModalProps> = ({
   };
 
   const handleDownloadPDF = async (boleto: BoletoView) => {
+    // A aba precisa ser aberta durante o clique, antes de qualquer await,
+    // para que o Safari do iPhone não bloqueie a visualização do PDF.
+    const pdfWindow = isIOSDevice() ? openPdfTab() : null;
+
     try {
       setDownloadingId(boleto.id);
       const response = await apiService.imprimirBoleto(boleto.id);
 
-      if (response && response.base64_document) {
-        const linkSource = `data:application/pdf;base64,${response.base64_document}`;
-        const downloadLink = document.createElement("a");
-        downloadLink.href = linkSource;
-        downloadLink.download = `Fatura-${boleto.documento}.pdf`;
-        downloadLink.click();
-      } else {
+      if (!response?.base64_document) {
+        pdfWindow?.close();
         alert("PDF não disponível no momento. Tente novamente.");
+        return;
       }
+
+      handlePdfBase64(
+        response.base64_document,
+        `Fatura-${boleto.documento}.pdf`,
+        isIOSDevice() ? "view" : "download",
+        pdfWindow,
+      );
     } catch (error) {
-      console.error("Erro download:", error);
-      alert("Erro ao gerar PDF.");
+      pdfWindow?.close();
+      console.error("Erro ao gerar PDF:", error);
+      alert("Não foi possível abrir o boleto. Tente novamente.");
     } finally {
       setDownloadingId(null);
     }
