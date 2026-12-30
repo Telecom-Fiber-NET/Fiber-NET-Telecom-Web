@@ -41,7 +41,7 @@ import { apiService } from "../../services/apiService";
 import { API_BASE_URL, ENDPOINTS } from "../config";
 
 import { Consumo, DashboardResponse } from "../../types/api";
-import { handlePdfBase64 } from "../../utils/pdfHelpers";
+import { handlePdfBase64, openPdfTab } from "../../utils/pdfHelpers";
 import {
   getStatusColor,
   isOpenInvoice,
